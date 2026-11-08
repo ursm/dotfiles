@@ -10,8 +10,8 @@ HISTFILE=$XDG_DATA_HOME/zsh/history
 fpath+=($XDG_CONFIG_HOME/zsh/functions)
 
 # Plugins
-eval "$(sheldon source)"
 eval "$(mise activate zsh)"
+eval "$(sheldon source)"
 eval "$(atuin init zsh --disable-up-arrow)"
 
 # Autoload
