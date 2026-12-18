@@ -1,0 +1,8 @@
+[Unit]
+Description=Trim oversized Rails logs
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/trim-rails-logs
+Nice=19
+IOSchedulingClass=idle
