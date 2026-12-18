@@ -1,34 +1,54 @@
 #!/usr/bin/env bash
-# Trim oversized Rails logs under ROOT, keeping only their tail.
+# Trim oversized Rails development/test logs under ROOT, keeping only their tail.
 set -euo pipefail
 
 root=${TRIM_RAILS_LOGS_ROOT:-$HOME/Code}
 max_size=${TRIM_RAILS_LOGS_MAX_SIZE:-100M}
 keep_size=${TRIM_RAILS_LOGS_KEEP_SIZE:-10M}
 
-tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
+# Called from a condition, where `set -e` has no effect, so check every step explicitly.
+trim() {
+  local log=$1 tmp
 
-find "$root" \
+  [[ -w $log ]] || return 1
+  tmp=$(mktemp) || return 1
+
+  if ! tail -c "$keep_size" "$log" > "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+
+  # Rewrite in place (not mv) so processes holding the file open keep writing to it.
+  if ! cat "$tmp" > "$log"; then
+    echo "The tail of $log is left in $tmp" >&2
+    return 1
+  fi
+
+  rm -f "$tmp"
+}
+
+find "$root" -ignore_readdir_race \
   -type d \( \
     -name .git -o -name node_modules -o -name vendor -o -name tmp -o \
     -name public -o -name storage -o -name coverage -o -name target -o \
-    ! -readable \
+    ! -readable -o ! -executable \
   \) -prune -o \
-  -type f -path '*/log/*.log' -size "+$max_size" -print0 |
-  while IFS= read -r -d '' log; do
-    dir=$(dirname "$log")
+  -type f \( -path '*/log/development.log' -o -path '*/log/test*.log' \) -size "+$max_size" -print0 | {
+    status=0
 
-    [[ $(basename "$dir") == log ]] || continue
-    [[ -f $dir/../config/application.rb ]] || continue
+    while IFS= read -r -d '' log; do
+      dir=$(dirname "$log")
 
-    before=$(du -h "$log" | cut -f1)
+      [[ $(basename "$dir") == log ]] || continue
+      [[ -f $dir/../config/application.rb ]] || continue
 
-    # Drop the first line, which is likely cut in the middle.
-    tail -c "$keep_size" "$log" | tail -n +2 > "$tmp"
+      if trim "$log"; then
+        echo "Trimmed $log"
+      else
+        echo "Failed to trim $log" >&2
+        status=1
+      fi
+    done
 
-    # Rewrite in place (not mv) so processes holding the file open keep writing to it.
-    cat "$tmp" > "$log"
-
-    echo "Trimmed $log ($before -> $(du -h "$log" | cut -f1))"
-  done
+    exit "$status"
+  }
