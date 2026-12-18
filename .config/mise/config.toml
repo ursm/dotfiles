@@ -1,14 +1,16 @@
 [tools]
-claude  = "latest"
-codex   = "latest"
-flyctl  = "latest"
-node    = ["lts", "24.10.0", "20.20.2"]
-pnpm    = "latest"
-python  = "latest"
-ruby    = ["latest", "3.4.12", "3.3.13"]
-rust    = "latest"
-sheldon = "latest"
-usage   = "latest"
+claude          = "latest"
+cloud-sql-proxy = "latest"
+codex           = "latest"
+flyctl          = "latest"
+gcloud          = "latest"
+node            = ["lts", "24.10.0", "20.20.2"]
+pnpm            = "latest"
+python          = "latest"
+ruby            = ["latest", "3.4.12", "3.3.13"]
+rust            = "latest"
+sheldon         = "latest"
+usage           = "latest"
 
 "github:ankitpokhrel/jira-cli"   = "latest"
 "github:k1LoW/mo"                = "latest"
@@ -23,6 +25,7 @@ usage   = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["ruby", "node"]
+minimum_release_age_excludes        = ["claude", "codex"]
 ruby                                = { compile = true }
 self_update                         = { auto = true }
 
